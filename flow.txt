@@ -1,0 +1,55 @@
+OLD
+
+Original Dataset (442 rows)
+│
+├── 80% Training data (353 rows)  ← train_test_split
+│         │
+│         ├── 50% of this {unscaled} (~176 rows) → fit scaler (WRONG - miscalibrated ruler)
+│         ├── 100% of this {unscaled} (353 rows) → fit teacher (Random Forest) on real y
+│         └── 50% of this {unscaled} (~176 rows) → ignored teacher completely
+│                                               ↓
+│                                       train surrogate (XGBoost)
+│                                       {scaled 176 rows as INPUT}
+│                                       {real y labels as TARGET} (WRONG - wrong textbook)
+│                                       {only 176 of 353 teacher lessons} (WRONG - incomplete)
+│
+└── 20% Test data (89 rows)  ← train_test_split
+          │
+          └── scaled with miscalibrated ruler (fitted on 176 rows)
+                        ↓
+              surrogate predicts based on real world patterns
+                        ↓
+              teacher predicts based on its own patterns
+                        ↓
+              fidelity measured between both predictions
+                        ↓
+              0.9286 <= 0.95 → FAIL ❌
+
+NEW
+
+Original Dataset (442 rows)
+│
+├── 80% Training data (353 rows)  ← train_test_split
+│         │
+│         ├── 100% of this (353 rows) → fit scaler (CORRECT - properly calibrated ruler)
+│         ├── 100% of this {unscaled data} (353 rows) → fit teacher (Random Forest) on real y
+│         └── 100% of this {unscaled data} (353 rows) → ask teacher for predictions
+│                                               ↓
+│                                       353 teacher predictions collected
+│                                               ↓
+│                                       train surrogate (XGBoost)
+│                                       {scaled 353 rows as INPUT}
+│                                       {teacher's predictions as TARGET}
+│                                       (CORRECT - full textbook, right content)
+│
+└── 20% Test data (89 rows)  ← train_test_split
+          │
+          └── scaled with correct ruler (fitted on 353 rows)
+                        ↓
+              surrogate predicts on scaled test data
+                        ↓
+              teacher predicts on unscaled test data
+                        ↓
+              fidelity measured between both predictions
+                        ↓
+              0.9847 > 0.95 → PASS ✅
