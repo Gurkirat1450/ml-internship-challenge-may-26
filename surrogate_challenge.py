@@ -35,9 +35,9 @@ import numpy as np
 import pandas as pd
 from sklearn.datasets import load_diabetes
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import r2_score, mean_squared_error
 from xgboost import XGBRegressor
 
 RANDOM_STATE = 42
@@ -45,7 +45,7 @@ PASS_THRESHOLD = 0.95
 
 # Grid search over the surrogate can be slow on the full training set, so we
 # tune on a representative sample of the rows for speed.
-TUNING_SAMPLE_FRAC = 0.5
+TUNING_SAMPLE_FRAC = 1.0
 
 
 def load_frame():
@@ -80,7 +80,7 @@ def fit_surrogate(train_df, feature_names, teacher):
     # Sample the training rows to keep the grid search fast.
     sample = train_df.sample(frac=TUNING_SAMPLE_FRAC, random_state=RANDOM_STATE)
 
-    scaler = StandardScaler().fit(sample[feature_names])
+    scaler = StandardScaler().fit(train_df[feature_names])
     X = scaler.transform(sample[feature_names])
 
     # Note for the model card: which inputs the forest leans on most.
@@ -88,7 +88,7 @@ def fit_surrogate(train_df, feature_names, teacher):
     print(f"Top forest drivers: {[str(f) for f in ranked[-3:][::-1]]}")
 
     # Regression target for the surrogate.
-    target = sample["target"].values
+    target = teacher.predict(sample[feature_names].values)
 
     param_grid = {
         "n_estimators": [300, 600],
@@ -128,11 +128,15 @@ def evaluate(teacher, surrogate, scaler, X_test, y_test, feature_names):
 
     print("\n=== Verdict ===")
     if fidelity_r2 > PASS_THRESHOLD:
-        print(f"PASS  fidelity {fidelity_r2:.4f} > {PASS_THRESHOLD} -- "
-              "surrogate faithfully reproduces the forest.")
+        print(
+            f"PASS  fidelity {fidelity_r2:.4f} > {PASS_THRESHOLD} -- "
+            "surrogate faithfully reproduces the forest."
+        )
     else:
-        print(f"FAIL  fidelity {fidelity_r2:.4f} <= {PASS_THRESHOLD} -- "
-              "the surrogate is not tracking the forest closely enough.")
+        print(
+            f"FAIL  fidelity {fidelity_r2:.4f} <= {PASS_THRESHOLD} -- "
+            "the surrogate is not tracking the forest closely enough."
+        )
 
 
 def main():

@@ -1,0 +1,68 @@
+1. Scaler fitted on 50% sample
+
+Scaler needs to learn correct mean/std
+from ALL training data
+        ↓
+But scaler only saw 176 rows (50%)
+        ↓
+Scaler learned slightly wrong mean/std
+        ↓
+When test data comes in
+it gets scaled with wrong mean/std (*bug)
+        ↓
+Surrogate sees slightly distorted numbers
+        ↓
+Predictions drift slightly from teacher
+        ↓
+Fidelity takes a hit
+
+
+
+
+
+2. Wrong training target
+
+Surrogate's job is to copy teacher
+        ↓
+To copy teacher it must train on
+teacher's predictions as target
+        ↓
+BUT surrogate was training on
+real y labels instead (*bug)
+        ↓
+Surrogate learned real world patterns
+instead of teacher's patterns
+        ↓
+At test time surrogate predicts
+based on real world patterns
+        ↓
+Teacher predicts based on its own patterns
+        ↓
+Two completely different things
+        ↓
+Predictions diverge massively
+        ↓
+Fidelity fails
+
+
+
+
+
+3. TUNING_SAMPLE_FRAC = 0.5
+
+Teacher trained on 353 rows
+        ↓
+Teacher has learned patterns from 353 rows
+        ↓
+Teacher can make predictions for 353 rows
+        ↓
+BUT surrogate only asked teacher for
+176 rows worth of predictions (50%)
+        ↓
+Surrogate missed teacher's behaviour
+on the other 177 rows completely (*bug)
+        ↓
+At test time surrogate encounters
+patterns it never studied from teacher
+        ↓
+Predictions drift → lower fidelity
